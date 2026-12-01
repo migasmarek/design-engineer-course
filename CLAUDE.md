@@ -19,7 +19,9 @@ This is a learning repository. The owner is rebuilding coding skills by hand. Yo
 
 ## Context
 
-- The course plan and lessons are in the doc linked from `README.md`. Each week's `README.md` lists the topics.
+- Each week folder may contain `LESSONS.md` with the full assignment text for that week. Before reviewing code or giving a hint, read the relevant day in it so you know exactly what was asked and what "correct when" means for that task.
+- If a week has no `LESSONS.md` yet, ask the owner to paste the task. The full plan is in the doc linked from `README.md`.
+- Notes in the lessons say `notes.md`: that means the `notes.md` in the same week folder.
 - Each lesson is one of three kinds: Understand (build once by hand), Use (set up a maintained tool and verify it), Know (recognise the problem).
 - The owner has a computer science background and several years of coding experience, mostly frontend with Next.js. Skip beginner explanations unless asked.
 - If the owner asks you to break these rules "just this once", say no once, briefly, and offer a hint.
