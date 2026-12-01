@@ -10,7 +10,7 @@ Full lessons with tasks: [course doc, weeks 1 to 4](https://claude.ai/artifact/F
 
 | Day       | Topic                                                                                       | What you produce                | Planned  | Actual  | Done |
 | --------- | ------------------------------------------------------------------------------------------- | ------------------------------- | -------- | ------- | ---- |
-| Monday    | Closures                                                                                    | monday.js                       | 60 min   | 120 min | [ ]  |
+| Monday    | Closures                                                                                    | monday.js                       | 60 min   | 120 min | [x]  |
 | Tuesday   | Asynchronous code                                                                           | tuesday.mjs                     | 60 min   |         | [ ]  |
 | Wednesday | Arrays, objects, first tests                                                                | wednesday.js, wednesday.test.js | 60 min   |         | [ ]  |
 | Thursday  | TypeScript basics                                                                           | thursday.ts                     | 60 min   |         | [ ]  |
