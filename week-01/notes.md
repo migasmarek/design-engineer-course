@@ -17,6 +17,10 @@ What is closure? Every function in JS is a closure. A closure is a function that
 
 ### Thursday
 
+Q:Why is this union safer than an object with status: string and an optional comment?
+A: Because this way we can make sure no "undefined" can be produced as a result of our script. This type of discriminated union makes sure that the code allows to use only the types we want to be used.
+The union is safer because it rejects misspelled statuses, rejects combinations of data that should not exist, and knows exactly which fields are there once you check status.
+
 ### Friday
 
 ## Weekly review

@@ -12,6 +12,8 @@ Goal: read and write modern JavaScript and TypeScript without help.
 
 **The idea.** A function remembers the variables that existed where it was created, even after the outer code has finished running. That memory is called a closure. React's `useState` and every event handler you write depend on it.
 
+**Where you will use this.** Every React hook and event handler is a closure, and most "my state is out of date" bugs are closure bugs. `once` is how you stop a submit or payment action from running twice on a double click. `memoize` is the idea behind `useMemo` and server caching; in the finance tool it avoids recalculating a project's cost on every render.
+
 **Read first (15 min).** [Variable scope, closure](https://javascript.info/closure) on javascript.info. Skip the tasks at the end.
 
 **Setup.** Create `monday.js`. Run it with `node monday.js`. Use `console.log` to see results.
@@ -63,6 +65,8 @@ console.log(fast(5)); // logs "computing", then 25
 
 **The idea.** Some work takes time: a network request, a timer. JavaScript does not wait for it. It gives you a promise, an object that will hold the result later. `async` and `await` let you write that waiting in a readable way.
 
+**Where you will use this.** Every database query, API call, file upload and email in the finance tool is a promise. `sleep` shows up in tests and in fake slow servers. `retry` is what you wrap around unreliable network calls, such as sending a reminder email. Knowing the order things run in explains why the interface updates when it does.
+
 **Read first (20 min).** [Promise basics](https://javascript.info/promise-basics) and [Async/await](https://javascript.info/async-await).
 
 **Setup.** Create `tuesday.mjs`. The `.mjs` ending lets you use `await` at the top of the file.
@@ -106,6 +110,8 @@ console.log(calls); // 3
 ## Wednesday: arrays, objects, and your first tests
 
 **The idea.** Most frontend code reshapes lists of data. Today you also start writing tests: small pieces of code that check your code automatically, so you stop relying on `console.log`.
+
+**Where you will use this.** `groupBy` is most of a dashboard: time entries grouped by person, by project or by month. `uniqueBy` gives you the list of people who worked on a project. `deepEqual` is what test libraries do when they compare results. Tests are how you will prove the surplus split is calculated correctly in week 7, where a wrong number means paying someone the wrong amount.
 
 **Read first (15 min).** The `map`, `filter` and `reduce` parts of [Array methods](https://javascript.info/array-methods).
 
@@ -152,13 +158,26 @@ deepEqual([1, 2], [2, 1]); // false
 
 **The idea.** TypeScript is JavaScript plus a description of what shape each value has. The editor then tells you about mistakes before you run anything. The most useful pattern for apps is the discriminated union: one type that can be in several named states.
 
-**Read first (20 min).** [Everyday Types](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html) and [Narrowing](https://www.typescriptlang.org/docs/handbook/2/narrowing.html) in the TypeScript Handbook.
+**Where you will use this.** Every status in the finance tool is a discriminated union: a project that is open or closed, an invitation that is pending, used or expired, a request that is loading, failed or done. The compiler then forces every screen to handle every state, which is how forgotten error and empty states get caught. When a job listing says "strong TypeScript", this pattern is a large part of what it means.
+
+**Read only these parts (10 min).** In [Everyday Types](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html): Functions, Object Types, Union Types, Type Aliases, Literal Types. In [Narrowing](https://www.typescriptlang.org/docs/handbook/2/narrowing.html): Discriminated unions. Skip everything else on both pages for now.
 
 **Setup (5 min).** Run `npm install -D typescript` and `npx tsc --init`. Check that `"strict": true` is in `tsconfig.json`. Create `thursday.ts`. Check your types with `npx tsc --noEmit`. No output means no errors.
 
-**Task 1: add types to old code (15 min).** Copy `createCounter` and `sleep` into `thursday.ts`. Add types to every parameter and return value until `npx tsc --noEmit` passes.
+**Core task 1: add types to code you already wrote (15 min).**
 
-**Task 2: model real states (25 min).** This type describes a review status, the kind of state your app will be full of:
+- **What you are doing.** Taking two working functions and telling TypeScript what goes in and what comes out.
+- **Steps.**
+  1. Copy `createCounter` (Monday) and `sleep` (Tuesday) into `thursday.ts`.
+  2. Run `npx tsc --noEmit` and read the errors.
+  3. For each parameter, write its type. For each function, write the type of what it gives back.
+- **Questions that lead you there.** What does `createCounter` give back: a number, or something you call to get a number? What does `sleep` give back?
+- **Done when** `npx tsc --noEmit` prints nothing and the word `any` is not in the file.
+
+**Core task 2: turn a status into a sentence (25 min).**
+
+- **What you are doing.** Writing one function, `describeReview`, that receives a review and returns a sentence describing it.
+- **Given.** Copy this type. It says a review is in exactly one of three states, and each state carries different extra data.
 
 ```ts
 type Review =
@@ -167,42 +186,75 @@ type Review =
   | { status: "approved"; approvedAt: Date };
 ```
 
-Write `describeReview(review: Review): string`. Use a `switch` on `review.status`. It returns a sentence for each state, for example "Changes requested: make the logo bigger". Notice that `review.comment` is only available inside the `changes_requested` case.
+- **What goes in and what comes out.** Your exact wording can differ.
 
-Then add a fourth state, `{ status: "rejected"; reason: string }`, to the type. Make the compiler show you an error in `describeReview` until you handle it. Search the Narrowing page for "exhaustiveness checking" to see how.
+| You call it with                                                   | It returns something like                   |
+| ------------------------------------------------------------------ | ------------------------------------------- |
+| `{ status: "pending" }`                                            | `"Waiting for review"`                      |
+| `{ status: "changes_requested", comment: "make the logo bigger" }` | `"Changes requested: make the logo bigger"` |
+| `{ status: "approved", approvedAt: new Date() }`                   | `"Approved on"` followed by the date        |
 
-**Rule.** The word `any` does not appear in your file.
+- **Steps.**
+  1. Write the function so it takes one parameter of type `Review` and returns a `string`.
+  2. Inside, use a `switch` on `review.status`, with one `case` per status.
+  3. Call it three times with the three inputs above and log the results.
+  4. Experiment: inside the `pending` case, try to use `review.comment`. Read the error. This error is the point of the lesson.
+- **Done when** the three calls print three sensible sentences and `npx tsc --noEmit` prints nothing.
+
+**Extra, only if you have time: a fourth state.** Add `{ status: "rejected"; reason: string }` to the type. Make TypeScript show an error in `describeReview` until you handle the new state. Read "Exhaustiveness checking" on the Narrowing page to see how.
 
 **Check yourself.** In `notes.md`: why is this union safer than an object with `status: string` and an optional `comment`?
 
-- [ ] Thursday done
+- [x] Thursday done
 
 ## Friday: generics
 
 **The idea.** A generic is a type with a blank to fill in. `groupBy` should work for people, projects or anything else, and still know what it returns. Generics let you say "whatever type goes in, the same type comes out".
 
-**Read first (20 min).** [Generics](https://www.typescriptlang.org/docs/handbook/2/generics.html), up to "Generic Constraints". Skim [Utility Types](https://www.typescriptlang.org/docs/handbook/utility-types.html) for `Partial`, `Pick`, `Omit` and `Record`.
+**Where you will use this.** Every library you use is typed with generics: `useState<T>`, database query results, form libraries. You need to read them far more often than write them. `Result` is the shape your server functions will return from week 7, so a form can show "this field is wrong" without the app crashing. `debounce` is used for search boxes and autosave.
+
+**Read only these parts (10 min).** In [Generics](https://www.typescriptlang.org/docs/handbook/2/generics.html): "Hello World of Generics" and "Working with Generic Type Variables". Stop there.
 
 **Setup.** Create `friday.ts` and `friday.test.ts`. Vitest runs TypeScript files without extra setup.
 
-**Task 1: a generic groupBy (15 min).** Copy `groupBy` from Wednesday into `friday.ts`. Add types so it works for any kind of item, not only people, and still knows what it returns. Define a `Person` type and call the function as below. It is correct when hovering over `byCity` in your editor shows `Record<string, Person[]>`, not `any`.
+**Core task 1: make groupBy work for any kind of item (20 min).**
+
+- **What you are doing.** Your Wednesday `groupBy` works, but TypeScript does not know what is inside the groups. You will add one placeholder type that stands for "the type of one item", so the result is typed correctly whatever you pass in.
+- **Steps.**
+  1. Define a `Person` type with `name` and `city`, and a `people` array of that type.
+  2. Copy `groupBy` from Wednesday into `friday.ts`.
+  3. Add a type parameter to the function. Use it in three places: the type of `items`, the type of the value `getKey` receives, and the return type.
+  4. Call it as shown below and hover over `byCity` in your editor.
 
 ```ts
 const byCity = groupBy(people, (p) => p.city);
 ```
 
-**Task 2: a result that cannot be ignored (20 min).** Write this type, then write `safeJsonParse(text: string): Result<unknown>`. It never throws. On bad input it returns the error branch.
+- **Done when** hovering over `byCity` shows `Record<string, Person[]>` and not `any`, and writing `(p) => p.age` gives an error because a person has no age.
+
+**Core task 2: a parse function that never throws (20 min).**
+
+- **What you are doing.** `JSON.parse` throws an error on bad input, which is easy to forget to handle. You will wrap it in a function called `safeJsonParse` that always returns a value: either "it worked, here is the data" or "it failed, here is the error".
+- **Given.** Copy this type. It describes those two outcomes.
 
 ```ts
-type Result<T, E = Error> =
-  | { ok: true; value: T }
-  | { ok: false; error: E };
-
-safeJsonParse('{"a":1}'); // { ok: true, value: { a: 1 } }
-safeJsonParse("oops"); // { ok: false, error: SyntaxError }
+type Result<T, E = Error> = { ok: true; value: T } | { ok: false; error: E };
 ```
 
-**Task 3: debounce (15 min).** Write `debounce(fn, ms)`. It returns a function that waits until `ms` milliseconds have passed since the last call, and only then runs `fn`. Call it five times quickly and `fn` runs once. You will use this for search inputs.
+- **What goes in and what comes out.**
+
+| You call it with           | It returns                                                         |
+| -------------------------- | ------------------------------------------------------------------ |
+| `safeJsonParse('{"a":1}')` | `{ ok: true, value: { a: 1 } }`                                    |
+| `safeJsonParse("oops")`    | `{ ok: false, error: ... }` with the error that `JSON.parse` threw |
+
+- **Steps.**
+  1. Write `safeJsonParse` so it takes a `string` and returns `Result<unknown>`.
+  2. Call `JSON.parse` inside it. On success return the first shape. If it throws, return the second.
+  3. Write two tests in `friday.test.ts`, one per row of the table.
+- **Done when** both tests pass and calling it with bad input does not crash the program.
+
+**Extra, only if you have time: debounce.** Write `debounce(fn, ms)`. It returns a function that waits until `ms` milliseconds have passed since the last call, and only then runs `fn`. Call it five times quickly and `fn` runs once. You will meet this again in week 4, so skipping it today is fine.
 
 - [ ] Friday done
 

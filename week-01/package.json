@@ -1,0 +1,19 @@
+{
+  "name": "week-01",
+  "version": "1.0.0",
+  "description": "Full lessons with tasks: [course doc, weeks 1 to 4](https://claude.ai/artifact/FUFLu9SE5aZPyXaV5ioUoR#bd75c21e-f3df)",
+  "main": "monday.js",
+  "scripts": {
+    "test": "vitest"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "typescript": "^7.0.2"
+  }
+}
