@@ -256,7 +256,7 @@ type Result<T, E = Error> = { ok: true; value: T } | { ok: false; error: E };
 
 **Extra, only if you have time: debounce.** Write `debounce(fn, ms)`. It returns a function that waits until `ms` milliseconds have passed since the last call, and only then runs `fn`. Call it five times quickly and `fn` runs once. You will meet this again in week 4, so skipping it today is fine.
 
-- [ ] Friday done
+- [x] Friday done
 
 ## Saturday: start the app (2 to 3 hours, no AI)
 
