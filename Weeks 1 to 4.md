@@ -14,22 +14,39 @@ Goal: read and write modern JavaScript and TypeScript without help.
 
 **The idea.** A function remembers the variables that existed where it was created, even after the outer code has finished running. That memory is called a closure. React's `useState` and every event handler you write depend on it.
 
-**Read first (15 min).** [Variable scope, closure](https://javascript.info/closure) on javascript.info. Skip the tasks at the end.
+**Where you will use this.** Every React hook and event handler is a closure, and most "my state is out of date" bugs are closure bugs. `once` is how you stop a submit or payment action from running twice on a double click. `memoize` is the idea behind `useMemo` and server caching; in the finance tool it avoids recalculating a project's cost on every render.
+
+**Read only these parts (10 min).** In [Variable scope, closure](https://javascript.info/closure) on javascript.info: "Nested functions" and "Lexical Environment", steps 1 to 4. Stop before "Garbage collection". Skip the tasks at the end.
 
 **Setup.** Create `monday.js`. Run it with `node monday.js`. Use `console.log` to see results.
 
-**Task 1: a counter (15 min).** Write a function `createCounter()` that returns another function. Each time you call the returned function, it gives the next number, starting at 1. Two counters must not share their count. Your code is correct when this works:
+**Two kinds of call.** In every task today you write a function that returns another function. Calling the outer one is setup, and you do it once. Calling the returned one is the actual use, and you do it many times. Each task says which call it means.
 
-```js
-const a = createCounter();
-console.log(a()); // 1
-console.log(a()); // 2
+**Core task 1: a counter (15 min).**
 
-const b = createCounter();
-console.log(b()); // 1
-```
+- **What you are doing.** Writing `createCounter`. Calling `createCounter()` gives you a counter function. Each time you call that counter function, it returns the next number.
+- **What goes in and what comes out.**
 
-**Task 2: run only once (15 min).** Write `once(fn)`. It takes a function and returns a new one. The first call runs `fn` and returns its result. Every later call does not run `fn` again and returns that first result.
+| Code | Result |
+| --- | --- |
+| `const a = createCounter()` | `a` is now a function |
+| `a()` | `1` |
+| `a()` | `2` |
+| `const b = createCounter()` and then `b()` | `1`, because `b` is a separate counter |
+
+- **Steps.**
+  1. Write `createCounter` with no parameters.
+  2. Inside it, create a variable that holds the count.
+  3. Return a function that increases the count and returns it.
+  4. Run the four lines from the table and log the results.
+- **Done when** the output is 1, 2, 1.
+
+**Core task 2: run only once (15 min).**
+
+- **What you are doing.** Writing `once(fn)`. Calling `once(fn)` gives you back a new function. Call that the wrapper.
+  - The first time the wrapper is called, it calls `fn` and returns what `fn` returned.
+  - Every time the wrapper is called after that, it does not call `fn`. It returns the same value as the first time.
+- **What it looks like in use.** Here `init` is the wrapper.
 
 ```js
 const init = once(() => {
@@ -40,7 +57,14 @@ console.log(init()); // logs "running", then 42
 console.log(init()); // logs only 42
 ```
 
-**Task 3: remember results (15 min).** Write `memoize(fn)`. It returns a function that saves each result, so the same input is never computed twice. One argument is enough.
+- **Steps.**
+  1. Write `once` with one parameter, `fn`.
+  2. Decide what the wrapper has to remember between its first call and its later calls. There are two things. Create a variable for each.
+  3. Return the wrapper.
+  4. Run the example above.
+- **Done when** "running" appears exactly once in the output and 42 appears twice.
+
+**Extra, only if you have time: remember results.** Write `memoize(fn)`. Calling `memoize(fn)` gives you back a wrapper that takes one argument. The first time the wrapper gets a particular argument, it calls `fn` with it, saves the result and returns it. When it gets the same argument again, it returns the saved result without calling `fn`.
 
 ```js
 const square = (n) => {
@@ -59,17 +83,19 @@ console.log(fast(5)); // logs "computing", then 25
 - Why does `b` not see the count of `a`?
 - What breaks if you move the count variable outside `createCounter`?
 
-* [ ] Monday done
+* [x] Monday done
 
 ### Tuesday: asynchronous code
 
 **The idea.** Some work takes time: a network request, a timer. JavaScript does not wait for it. It gives you a promise, an object that will hold the result later. `async` and `await` let you write that waiting in a readable way.
 
-**Read first (20 min).** [Promise basics](https://javascript.info/promise-basics) and [Async/await](https://javascript.info/async-await).
+**Where you will use this.** Every database query, API call, file upload and email in the finance tool is a promise. `sleep` shows up in tests and in fake slow servers. `retry` is what you wrap around unreliable network calls, such as sending a reminder email. Knowing the order things run in explains why the interface updates when it does.
+
+**Read only these parts (15 min).** In [Promise basics](https://javascript.info/promise-basics): from the start up to and including "Consumers: then, catch". In [Async/await](https://javascript.info/async-await): "Async functions", "Await" and "Error handling". Read [Event loop](https://javascript.info/event-loop) only if the warm-up surprises you.
 
 **Setup.** Create `tuesday.mjs`. The `.mjs` ending lets you use `await` at the top of the file.
 
-**Warm-up: predict the order (5 min).** Write down the order of the four letters before you run this. If you were wrong, read [Event loop](https://javascript.info/event-loop) until you can say why.
+**Warm-up: predict the order (5 min).** Write down the order of the four letters before you run this.
 
 ```js
 console.log("A");
@@ -78,7 +104,10 @@ Promise.resolve().then(() => console.log("C"));
 console.log("D");
 ```
 
-**Task 1: sleep (10 min).** Write `sleep(ms)` that returns a promise which finishes after `ms` milliseconds.
+**Core task 1: sleep (10 min).**
+
+- **What you are doing.** Writing `sleep(ms)`, a function that returns a promise which finishes after `ms` milliseconds. It lets you pause inside async code.
+- **What it looks like in use.**
 
 ```js
 console.log("start");
@@ -86,7 +115,25 @@ await sleep(1000);
 console.log("one second later");
 ```
 
-**Task 2: retry (25 min).** Write `retry(fn, attempts)`. It calls the async function `fn`. If `fn` throws, it tries again, up to `attempts` times. It returns the first successful result. If every attempt fails, it throws the last error.
+- **Steps.**
+  1. Write `sleep` so it creates and returns a new promise.
+  2. Inside the promise, start a timer for `ms` milliseconds.
+  3. When the timer fires, mark the promise as finished.
+  4. Run the example.
+- **Done when** "one second later" appears about one second after "start".
+
+**Core task 2: retry (25 min).**
+
+- **What you are doing.** Writing `retry(fn, attempts)`. It runs an async function that might fail, and tries again when it does.
+- **How it should behave.**
+
+| Situation | What `retry` does |
+| --- | --- |
+| `fn` succeeds the first time | Returns its result. `fn` was called once. |
+| `fn` fails twice, then succeeds, with `attempts` set to 5 | Returns the result. `fn` was called 3 times. |
+| `fn` fails every time, with `attempts` set to 3 | `fn` was called 3 times. `retry` throws the last error. |
+
+- **Given.** A function that fails twice and then works, to test with.
 
 ```js
 let calls = 0;
@@ -99,7 +146,15 @@ console.log(await retry(flaky, 5)); // "ok"
 console.log(calls); // 3
 ```
 
-**Extra, if you have time.** Make `retry` wait between attempts using your `sleep`: 100 ms, then 200 ms, then 400 ms.
+- **Steps.**
+  1. Write `retry` as an async function with two parameters, `fn` and `attempts`.
+  2. Call `fn` and wait for it.
+  3. If it worked, return its result straight away.
+  4. If it threw and there are attempts left, try again.
+  5. If no attempts are left, throw the error you caught last.
+- **Done when** the example prints "ok" and 3, and a function that always fails, with `attempts` set to 3, is called exactly 3 times before `retry` throws.
+
+**Extra, only if you have time.** Make `retry` wait between attempts using your `sleep`: 100 ms, then 200 ms, then 400 ms.
 
 **Check yourself.** In `notes.md`: what is the difference between a function that returns a value and one that returns a promise? What happens if you forget `await`?
 
@@ -109,11 +164,18 @@ console.log(calls); // 3
 
 **The idea.** Most frontend code reshapes lists of data. Today you also start writing tests: small pieces of code that check your code automatically, so you stop relying on `console.log`.
 
-**Read first (15 min).** The `map`, `filter` and `reduce` parts of [Array methods](https://javascript.info/array-methods).
+**Where you will use this.** `groupBy` is most of a dashboard: time entries grouped by person, by project or by month. `uniqueBy` gives you the list of people who worked on a project. `deepEqual` is what test libraries do when they compare results. Tests are how you will prove the surplus split is calculated correctly in week 7, where a wrong number means paying someone the wrong amount.
+
+**Read only these parts (10 min).** In [Array methods](https://javascript.info/array-methods): the "map", "filter" and "reduce/reduceRight" sections. Skip the rest of the page.
 
 **Setup (10 min).** In the folder run `npm init -y` and `npm install -D vitest`. In `package.json` add `"type": "module"` and set the test script to `"test": "vitest"`. Create `wednesday.js` and `wednesday.test.js`. Run `npm test`. It reruns each time you save.
 
-**Task 1: group items (15 min).** Write and export `groupBy(items, getKey)`. It returns an object where each key holds the items that produced that key. This test is given. Copy it into the test file and make it pass:
+**Rule for today.** Do not change the arrays or objects you are given. Return new ones.
+
+**Core task 1: group items (20 min).**
+
+- **What you are doing.** Writing `groupBy(items, getKey)`. It sorts items into buckets. For each item it calls `getKey(item)` to get the name of the bucket. It returns an object where each key is a bucket name and each value is the array of items in that bucket.
+- **Given.** This test. Copy it into `wednesday.test.js`. It shows exactly what goes in and what should come out.
 
 ```js
 import { expect, test } from "vitest";
@@ -135,9 +197,26 @@ test("groups people by city", () => {
 });
 ```
 
-**Task 2: remove duplicates (10 min).** Write `uniqueBy(items, getKey)`. It keeps only the first item for each key. Using the same people, `uniqueBy(people, (p) => p.city)` returns Ana and Ben. This time write the test yourself first, then the function.
+- **Steps.**
+  1. In `wednesday.js`, write and export `groupBy` with two parameters.
+  2. Start with an empty result object.
+  3. For each item, work out its key by calling `getKey`.
+  4. Add the item to the array stored under that key. If there is no array there yet, create one.
+  5. Return the result object.
+- **Done when** the given test passes.
 
-**Task 3: compare deeply (15 min).** Write `deepEqual(a, b)`. It returns `true` when two values are the same all the way down, including nested objects and arrays. Write tests for these cases:
+**Core task 2: remove duplicates, test first (15 min).**
+
+- **What you are doing.** Writing `uniqueBy(items, getKey)`. It returns a new array that keeps only the first item for each key. This time you write the test before the function.
+- **What goes in and what comes out.** With the same three people and the key `(p) => p.city`, the result is Ana and Ben. Eva is dropped because Prague was already seen.
+- **Steps.**
+  1. Write a test that calls `uniqueBy` with the three people and expects Ana and Ben.
+  2. Run it and watch it fail, because the function does not exist yet.
+  3. Write `uniqueBy`. Go through the items in order and keep an item only if its key has not appeared before.
+  4. Run the test again.
+- **Done when** your test passes, and the original `people` array still has three entries after the call.
+
+**Extra, only if you have time: compare deeply.** Write `deepEqual(a, b)`. It returns `true` when two values are the same all the way down, including nested objects and arrays. Write tests for these cases:
 
 ```js
 deepEqual(1, 1); // true
@@ -146,7 +225,7 @@ deepEqual({ a: 1 }, { a: 1, b: 2 }); // false
 deepEqual([1, 2], [2, 1]); // false
 ```
 
-**Rule for all three.** Do not change the arrays or objects you are given. Return new ones.
+**Check yourself.** In `notes.md`: in task 2, what did the failing test tell you before you had written any code? Why is "return a new array" safer than changing the one you were given?
 
 - [ ] Wednesday done
 
@@ -154,13 +233,26 @@ deepEqual([1, 2], [2, 1]); // false
 
 **The idea.** TypeScript is JavaScript plus a description of what shape each value has. The editor then tells you about mistakes before you run anything. The most useful pattern for apps is the discriminated union: one type that can be in several named states.
 
-**Read first (20 min).** [Everyday Types](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html) and [Narrowing](https://www.typescriptlang.org/docs/handbook/2/narrowing.html) in the TypeScript Handbook.
+**Where you will use this.** Every status in the finance tool is a discriminated union: a project that is open or closed, an invitation that is pending, used or expired, a request that is loading, failed or done. The compiler then forces every screen to handle every state, which is how forgotten error and empty states get caught. When a job listing says "strong TypeScript", this pattern is a large part of what it means.
+
+**Read only these parts (10 min).** In [Everyday Types](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html): Functions, Object Types, Union Types, Type Aliases, Literal Types. In [Narrowing](https://www.typescriptlang.org/docs/handbook/2/narrowing.html): Discriminated unions. Skip everything else on both pages for now.
 
 **Setup (5 min).** Run `npm install -D typescript` and `npx tsc --init`. Check that `"strict": true` is in `tsconfig.json`. Create `thursday.ts`. Check your types with `npx tsc --noEmit`. No output means no errors.
 
-**Task 1: add types to old code (15 min).** Copy `createCounter` and `sleep` into `thursday.ts`. Add types to every parameter and return value until `npx tsc --noEmit` passes.
+**Core task 1: add types to code you already wrote (15 min).**
 
-**Task 2: model real states (25 min).** This type describes a review status, the kind of state your app will be full of:
+- **What you are doing.** Taking two working functions and telling TypeScript what goes in and what comes out.
+- **Steps.**
+  1. Copy `createCounter` (Monday) and `sleep` (Tuesday) into `thursday.ts`.
+  2. Run `npx tsc --noEmit` and read the errors.
+  3. For each parameter, write its type. For each function, write the type of what it gives back.
+- **Questions that lead you there.** What does `createCounter` give back: a number, or something you call to get a number? What does `sleep` give back?
+- **Done when** `npx tsc --noEmit` prints nothing and the word `any` is not in the file.
+
+**Core task 2: turn a status into a sentence (25 min).**
+
+- **What you are doing.** Writing one function, `describeReview`, that receives a review and returns a sentence describing it.
+- **Given.** Copy this type. It says a review is in exactly one of three states, and each state carries different extra data.
 
 ```ts
 type Review =
@@ -169,44 +261,79 @@ type Review =
   | { status: "approved"; approvedAt: Date };
 ```
 
-Write `describeReview(review: Review): string`. Use a `switch` on `review.status`. It returns a sentence for each state, for example "Changes requested: make the logo bigger". Notice that `review.comment` is only available inside the `changes_requested` case.
+- **What goes in and what comes out.** Your exact wording can differ.
 
-Then add a fourth state, `{ status: "rejected"; reason: string }`, to the type. Make the compiler show you an error in `describeReview` until you handle it. Search the Narrowing page for "exhaustiveness checking" to see how.
+| You call it with | It returns something like |
+| --- | --- |
+| `{ status: "pending" }` | `"Waiting for review"` |
+| `{ status: "changes_requested", comment: "make the logo bigger" }` | `"Changes requested: make the logo bigger"` |
+| `{ status: "approved", approvedAt: new Date() }` | `"Approved on"` followed by the date |
 
-**Rule.** The word `any` does not appear in your file.
+- **Steps.**
+  1. Write the function so it takes one parameter of type `Review` and returns a `string`.
+  2. Inside, use a `switch` on `review.status`, with one `case` per status.
+  3. Call it three times with the three inputs above and log the results.
+  4. Experiment: inside the `pending` case, try to use `review.comment`. Read the error. This error is the point of the lesson.
+- **Done when** the three calls print three sensible sentences and `npx tsc --noEmit` prints nothing.
+
+**Extra, only if you have time: a fourth state.** Add `{ status: "rejected"; reason: string }` to the type. Make TypeScript show an error in `describeReview` until you handle the new state. Read "Exhaustiveness checking" on the Narrowing page to see how.
 
 **Check yourself.** In `notes.md`: why is this union safer than an object with `status: string` and an optional `comment`?
 
-- [ ] Thursday done
+- [x] Thursday done
 
 ### Friday: generics
 
 **The idea.** A generic is a type with a blank to fill in. `groupBy` should work for people, projects or anything else, and still know what it returns. Generics let you say "whatever type goes in, the same type comes out".
 
-**Read first (20 min).** [Generics](https://www.typescriptlang.org/docs/handbook/2/generics.html), up to "Generic Constraints". Skim [Utility Types](https://www.typescriptlang.org/docs/handbook/utility-types.html) for `Partial`, `Pick`, `Omit` and `Record`.
+**Where you will use this.** Every library you use is typed with generics: `useState<T>`, database query results, form libraries. You need to read them far more often than write them. `Result` is the shape your server functions will return from week 7, so a form can show "this field is wrong" without the app crashing. `debounce` is used for search boxes and autosave.
+
+**Read only these parts (10 min).** In [Generics](https://www.typescriptlang.org/docs/handbook/2/generics.html): "Hello World of Generics" and "Working with Generic Type Variables". Stop there.
 
 **Setup.** Create `friday.ts` and `friday.test.ts`. Vitest runs TypeScript files without extra setup.
 
-**Task 1: a generic groupBy (15 min).** Copy `groupBy` from Wednesday into `friday.ts`. Add types so it works for any kind of item, not only people, and still knows what it returns. Define a `Person` type and call the function as below. It is correct when hovering over `byCity` in your editor shows `Record<string, Person[]>`, not `any`.
+**Core task 1: make groupBy work for any kind of item (20 min).**
+
+- **What you are doing.** Your Wednesday `groupBy` works, but TypeScript does not know what is inside the groups. You will add one placeholder type that stands for "the type of one item", so the result is typed correctly whatever you pass in.
+- **Steps.**
+  1. Define a `Person` type with `name` and `city`, and a `people` array of that type.
+  2. Copy `groupBy` from Wednesday into `friday.ts`.
+  3. Add a type parameter to the function. Use it in three places: the type of `items`, the type of the value `getKey` receives, and the return type.
+  4. Call it as shown below and hover over `byCity` in your editor.
 
 ```ts
 const byCity = groupBy(people, (p) => p.city);
 ```
 
-**Task 2: a result that cannot be ignored (20 min).** Write this type, then write `safeJsonParse(text: string): Result<unknown>`. It never throws. On bad input it returns the error branch.
+- **Done when** hovering over `byCity` shows `Record<string, Person[]>` and not `any`, and writing `(p) => p.age` gives an error because a person has no age.
+
+**Core task 2: a parse function that never throws (20 min).**
+
+- **What you are doing.** `JSON.parse` throws an error on bad input, which is easy to forget to handle. You will wrap it in a function called `safeJsonParse` that always returns a value: either "it worked, here is the data" or "it failed, here is the error".
+- **Given.** Copy this type. It describes those two outcomes.
 
 ```ts
 type Result<T, E = Error> =
   | { ok: true; value: T }
   | { ok: false; error: E };
-
-safeJsonParse('{"a":1}'); // { ok: true, value: { a: 1 } }
-safeJsonParse("oops"); // { ok: false, error: SyntaxError }
 ```
 
-**Task 3: debounce (15 min).** Write `debounce(fn, ms)`. It returns a function that waits until `ms` milliseconds have passed since the last call, and only then runs `fn`. Call it five times quickly and `fn` runs once. You will use this for search inputs.
+- **What goes in and what comes out.**
 
-- [ ] Friday done
+| You call it with | It returns |
+| --- | --- |
+| `safeJsonParse('{"a":1}')` | `{ ok: true, value: { a: 1 } }` |
+| `safeJsonParse("oops")` | `{ ok: false, error: ... }` with the error that `JSON.parse` threw |
+
+- **Steps.**
+  1. Write `safeJsonParse` so it takes a `string` and returns `Result<unknown>`.
+  2. Call `JSON.parse` inside it. On success return the first shape. If it throws, return the second.
+  3. Write two tests in `friday.test.ts`, one per row of the table.
+- **Done when** both tests pass and calling it with bad input does not crash the program.
+
+**Extra, only if you have time: debounce.** Write `debounce(fn, ms)`. It returns a function that waits until `ms` milliseconds have passed since the last call, and only then runs `fn`. Call it five times quickly and `fn` runs once. You will meet this again in week 4, so skipping it today is fine.
+
+- [x] Friday done
 
 ### Saturday: start the app (2 to 3 hours, no AI)
 
@@ -238,13 +365,17 @@ safeJsonParse("oops"); // { ok: false, error: SyntaxError }
 
 - [ ] Sunday done
 
+### Review days (take them whenever a week felt hard)
+
+Before starting the next week, redo this week's core tasks from empty files with your old code closed. Two days is enough: Monday's and Tuesday's tasks on one, Wednesday's and Thursday's on the other. Then fill in any empty "Check yourself" answers and the weekly review. A week that takes eight or nine days is on plan.
+
 Done when: you can explain a closure, the event loop and a discriminated union to a colleague without notes.
 
 ## Week 2: React mental model
 
 Goal: know why a component renders, and build interactive components from nothing.
 
-**Before Monday.** Create a scratch React and TypeScript project for the week: `npm create vite@latest week-2 -- --template react-ts`. Each day gets its own component file.
+**Before Monday.** Inside `week-02`, create a scratch React and TypeScript project: `npm create vite@latest scratch -- --template react-ts`. If it created a `.git` folder inside `scratch`, delete that folder. Each day gets its own component file. React's Strict Mode is on in this template and runs some things twice in development on purpose. That is expected, and each day says how to deal with it.
 
 **Lesson kinds this week.** Monday to Thursday: Understand. Friday: Use for the component, Understand for the race condition.
 
@@ -252,13 +383,35 @@ Goal: know why a component renders, and build interactive components from nothin
 
 **The idea.** React calls your component function again whenever its state changes. Each call is a render, and each render sees its own fixed snapshot of state. Most confusing React bugs come from not knowing when a render happens or which snapshot you are looking at.
 
-**Read first (20 min).** On react.dev: [Render and Commit](https://react.dev/learn/render-and-commit), [State as a Snapshot](https://react.dev/learn/state-as-a-snapshot), [Queueing a Series of State Updates](https://react.dev/learn/queueing-a-series-of-state-updates).
+**Where you will use this.** When an app feels slow, or a value on screen is one step behind, this is usually why. In the finance tool, a timesheet table with 200 rows that redraws on every keystroke is exactly this problem. It is also one of the most common React interview topics.
 
-**Task 1: predict the renders (15 min).** Build a `Parent` with a count and a button that increases it. Give it two children: `ShowsCount`, which receives the count as a prop, and `Static`, which receives nothing. Put `console.log("render <name>")` at the top of all three. Before clicking, write down which logs you expect per click. Click and compare.
+**Read only these parts (15 min).** On react.dev: all of [Render and Commit](https://react.dev/learn/render-and-commit), which is short. In [State as a Snapshot](https://react.dev/learn/state-as-a-snapshot): the first two sections. In [Queueing a Series of State Updates](https://react.dev/learn/queueing-a-series-of-state-updates): the section on updating the same state several times before the next render. Skip the challenges at the end of each page.
 
-**Task 2: three updates (10 min).** Add a second button whose handler calls `setCount(count + 1)` three times in a row. Write down what you expect the count to be after one click. Run it. Then change the handler so one click really adds 3.
+**Core task 1: see when components render (20 min).**
 
-**Task 3: stop a wasted render (15 min).** `Static` re-renders even though nothing about it changed. Stop that in two different ways: one using a React API, one only by moving code around.
+- **What you are doing.** Building a tiny page with three components and watching the console, to learn which of them run again when state changes.
+- **Steps.**
+  1. Build `Parent`. It holds a `count` in state and has a "+1" button.
+  2. Build `ShowsCount`. It receives `count` as a prop and displays it.
+  3. Build `Static`. It receives no props and displays fixed text.
+  4. Render both children inside `Parent`. Put `console.log("render Parent")` as the first line of `Parent`, and the same idea in the other two.
+  5. Before clicking, write in `notes.md` which of the three logs you expect after one click.
+  6. Click and compare.
+- **Strict Mode.** Each log may appear twice. Count a pair as one, or remove `<StrictMode>` in `main.tsx` for today.
+- **Done when** your prediction and the console agree, or you can explain the difference in one sentence.
+
+**Core task 2: three updates in one click (15 min).**
+
+- **What you are doing.** Finding out that state does not change in the middle of an event handler.
+- **Steps.**
+  1. Add a second button, "+3".
+  2. In its click handler, call `setCount(count + 1)` three times in a row.
+  3. Write down what you expect `count` to be after one click.
+  4. Click and compare.
+  5. Change the handler so one click really adds 3, still using three `setCount` calls. The third reading shows how.
+- **Done when** the "+3" button adds 3 and you can explain why the first version added 1.
+
+**Extra, only if you have time: stop a wasted render.** `Static` re-renders even though nothing about it changed. Stop that in two different ways: one using a React API, one only by moving code around.
 
 **Check yourself.** In `notes.md`: Does a component re-render when its props did not change? Why did three calls add only one?
 
@@ -268,25 +421,54 @@ Goal: know why a component renders, and build interactive components from nothin
 
 **The idea.** An effect connects a component to something outside React: a timer, browser storage, a subscription. A ref holds a value that survives renders without causing one. A custom hook packages that logic for reuse.
 
-**Read first (25 min).** [Synchronizing with Effects](https://react.dev/learn/synchronizing-with-effects), [You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect), [Referencing Values with Refs](https://react.dev/learn/referencing-values-with-refs).
+**Where you will use this.** Custom hooks are how React logic is shared, and every codebase has a folder of them. In the finance tool: remembering the last project you logged time on (`useLocalStorage`), switching to a phone layout (`useMediaQuery`), a running timer (`useInterval`). A forgotten cleanup is the most common cause of memory leaks and "it fires twice" bugs.
 
-**Task 1: useInterval (20 min).** Write `useInterval(callback, delayMs)`. It calls `callback` every `delayMs`. It stops when the component unmounts. Passing `null` as the delay pauses it. It always calls the latest version of `callback`. Test it with a counter that goes up by `step` every second, plus a button that changes `step`. The timer must not restart when `step` changes.
+**Read only these parts (15 min).** In [Synchronizing with Effects](https://react.dev/learn/synchronizing-with-effects): "How to write an Effect", steps 1 to 3. In [You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect): the introduction and the first example only. Skip the page on refs unless you do the extra task.
 
-**Task 2: useLocalStorage (15 min).** Write `useLocalStorage(key, initialValue)`. It works like `useState`, but the value survives a page reload.
+**Core task 1: useLocalStorage (20 min).**
+
+- **What you are doing.** Writing a hook that behaves like `useState`, except the value is still there after you reload the page.
+- **What it looks like in use.**
 
 ```tsx
 const [name, setName] = useLocalStorage("name", "");
 ```
 
-**Task 3: useMediaQuery (10 min).** Write `useMediaQuery(query)`. It returns `true` or `false` and updates live when you resize the window.
+| Situation | Value of `name` |
+| --- | --- |
+| First visit | `""`, the initial value |
+| After `setName("Marek")` | `"Marek"` |
+| After reloading the page | still `"Marek"` |
+
+- **Steps.**
+  1. Create `useLocalStorage.ts`. The hook takes a key and an initial value.
+  2. On the first render, read what is stored under that key. If nothing is stored, use the initial value.
+  3. Whenever the value changes, save it under the key.
+  4. Return the same pair that `useState` returns.
+  5. Use it in a component with a text input.
+- **Something to decide.** `localStorage` only stores strings. How will you store a number or an object?
+- **Done when** you type a name, reload, and it is still there, and the hook also works with a number.
+
+**Core task 2: useMediaQuery (20 min).**
+
+- **What you are doing.** Writing a hook that tells you whether a CSS media query matches right now, and updates when the window is resized.
+- **What it looks like in use.**
 
 ```tsx
 const isWide = useMediaQuery("(min-width: 800px)");
 ```
 
-**Rule.** Every effect that starts something also stops it. With React's Strict Mode on, nothing should run twice or leak.
+- **Steps.**
+  1. Look up `window.matchMedia` on MDN. It is the browser feature you will wrap.
+  2. The hook takes a query string and returns `true` or `false`.
+  3. When the component appears, start listening for changes to the query.
+  4. When the component disappears, stop listening. This is the cleanup.
+  5. Show the text "wide" or "narrow" and resize the window.
+- **Done when** the text flips as you drag the window across 800 pixels, and logging inside your "start listening" and "stop listening" code shows that every start has a matching stop, even with Strict Mode on.
 
-**Check yourself.** Name one thing you first wrote as an effect today that did not need to be one.
+**Extra, only if you have time: useInterval.** Write `useInterval(callback, delayMs)`. It calls `callback` every `delayMs`, stops when the component unmounts, pauses when the delay is `null`, and always calls the latest version of `callback`. This one is hard. Read [Referencing Values with Refs](https://react.dev/learn/referencing-values-with-refs) first.
+
+**Check yourself.** What is the cleanup function for? Name one thing you first wrote as an effect today that did not need to be one.
 
 - [ ] Tuesday done
 
@@ -294,19 +476,35 @@ const isWide = useMediaQuery("(min-width: 800px)");
 
 **The idea.** A modal looks simple and is mostly invisible behaviour: where focus goes, what the keyboard does, what a screen reader hears. Building one teaches you what UI libraries do for you, so you can judge them later.
 
-**Read first (15 min).** The W3C [Dialog (Modal) pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) and React's [createPortal](https://react.dev/reference/react-dom/createPortal).
+**Where you will use this.** Modals, drawers, dropdowns and popovers all share these behaviours. You will normally use a library for them, but a design engineer is the person who notices that focus got lost or Escape does nothing, and who can fix it. In the finance tool: "New project", "Log time", and the "Close project" confirmation.
 
-**Task (45 min).** Build `<Modal open onClose title>` with no UI library and without the native `<dialog>` element. It is finished when every line below is true. Test with the keyboard only.
+**Read only these parts (10 min).** In the W3C [Dialog (Modal) pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/): "Keyboard Interaction" and "WAI-ARIA Roles, States, and Properties". In React's [createPortal](https://react.dev/reference/react-dom/createPortal): the first usage example.
 
-- It renders outside your app's root element.
-- Opening it moves focus inside it.
-- Tab and Shift+Tab cycle through the modal's controls and never leave it.
-- Escape closes it. Clicking the backdrop closes it.
-- The page behind does not scroll while it is open.
-- Closing it returns focus to the button that opened it.
-- A screen reader announces it as a dialog and reads its title.
+**Rules for today.** No UI library, and not the native `<dialog>` element.
 
-**Extra.** Rebuild it with the native `<dialog>` element. List what the browser gave you for free.
+**Core task, stage 1: a modal that opens and closes (25 min).**
+
+- **What you are doing.** Building `<Modal open onClose title>` that shows its children on top of the page.
+- **Steps.**
+  1. The component renders nothing when `open` is false.
+  2. When open, it renders through a portal into `document.body`.
+  3. It has a dark backdrop. Clicking the backdrop calls `onClose`. Clicking inside the modal does not.
+  4. Pressing Escape calls `onClose`.
+  5. It has the role and the label that the pattern describes, using `title`.
+- **Done when** a button opens it, Escape and a backdrop click close it, and the browser's element inspector shows the modal as a direct child of `<body>`.
+
+**Core task, stage 2: focus (25 min).**
+
+- **What you are doing.** Making the modal usable without a mouse.
+- **Steps.**
+  1. When it opens, move focus to the first control inside it.
+  2. When it closes, return focus to the button that opened it.
+  3. Pressing Tab on the last control goes to the first. Shift+Tab on the first goes to the last.
+- **Done when** you put the mouse aside, open the modal, press Tab ten times without ever leaving it, close it, and pressing Enter opens it again.
+
+If stage 2 does not fit today, move it to your review days.
+
+**Extra, only if you have time.** Stop the page behind from scrolling while the modal is open. Then rebuild the whole thing with the native `<dialog>` element and list what the browser gave you for free.
 
 - [ ] Wednesday done
 
@@ -314,22 +512,56 @@ const isWide = useMediaQuery("(min-width: 800px)");
 
 **The idea.** The same component can be offered to other developers in different shapes. The shape you choose decides how flexible it is. Today you build one component with two APIs and feel the difference.
 
-**Read first (15 min).** The W3C [Tabs pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) and [Passing Data Deeply with Context](https://react.dev/learn/passing-data-deeply-with-context).
+**Where you will use this.** Deciding how a component is used by other developers is design work, and it is the design-system half of a design engineer's job. The composed style is how modern component libraries are written, so reading it fluently lets you use and customise them. In the finance tool: the Time, Expenses and Split tabs on a project page.
 
-**Task 1: tabs from a list (25 min).** Build `<Tabs items={[{ label, content }]} />`. Left and Right arrows move between tabs. Home and End jump to the first and last. Only the active tab can be reached with the Tab key. Roles follow the pattern you read.
+**Read only these parts (10 min).** In the W3C [Tabs pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/): "Keyboard Interaction" and the roles section. In [Passing Data Deeply with Context](https://react.dev/learn/passing-data-deeply-with-context): steps 1 to 3.
 
-**Task 2: the same tabs, composed (20 min).** Change the API so this works, with the same keyboard behaviour:
+**Core task 1: tabs from a list (25 min).**
+
+- **What you are doing.** Building a `Tabs` component that receives its tabs as an array.
+- **What it looks like in use.**
 
 ```tsx
-<Tabs defaultValue="files">
+<Tabs
+  items={[
+    { label: "Time", content: <p>Time entries</p> },
+    { label: "Expenses", content: <p>Expenses</p> },
+  ]}
+/>
+```
+
+- **Steps.**
+  1. Keep the index of the active tab in state.
+  2. Render one button per item, and the content of the active item below.
+  3. Add the roles from the pattern: the row of buttons, each button, and the content area. Mark which tab is selected.
+  4. Left and Right arrow keys move to the previous and next tab, and move keyboard focus with them.
+  5. Only the active tab can be reached with the Tab key.
+- **Done when** clicking works, the arrow keys work, and pressing Tab from the active tab moves into the content, not to the next tab.
+
+**Core task 2: the same tabs, composed (25 min).**
+
+- **What you are doing.** Offering the same behaviour through a different API, where the developer writes the pieces themselves. The pieces share state through context.
+- **What it looks like in use.**
+
+```tsx
+<Tabs defaultValue="time">
   <Tabs.List>
-    <Tabs.Tab value="files">Files</Tabs.Tab>
-    <Tabs.Tab value="feedback">Feedback</Tabs.Tab>
+    <Tabs.Tab value="time">Time</Tabs.Tab>
+    <Tabs.Tab value="expenses">Expenses</Tabs.Tab>
   </Tabs.List>
-  <Tabs.Panel value="files">...</Tabs.Panel>
-  <Tabs.Panel value="feedback">...</Tabs.Panel>
+  <Tabs.Panel value="time">...</Tabs.Panel>
+  <Tabs.Panel value="expenses">...</Tabs.Panel>
 </Tabs>
 ```
+
+- **Steps.**
+  1. `Tabs` keeps the active value in state and provides it, with a way to change it, through context.
+  2. `Tabs.Tab` reads the context to know whether it is selected, and changes the value when clicked.
+  3. `Tabs.Panel` reads the context to decide whether to show its children.
+  4. Attach `List`, `Tab` and `Panel` to `Tabs` so the dotted names work.
+- **Done when** the usage example above works with clicks and has the same roles as task 1.
+
+**Extra, only if you have time.** Arrow keys in the composed version, and Home and End in both.
 
 **Check yourself.** What can someone using the second API do that was impossible with the first?
 
@@ -339,11 +571,26 @@ const isWide = useMediaQuery("(min-width: 800px)");
 
 **The idea.** A combobox is a text input with a list of suggestions. It combines everything from this week, and adds one new problem: answers from a server can arrive in the wrong order.
 
-**Read first (10 min).** The W3C [Combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/).
+**Where you will use this.** Every "search and pick" field: choosing the client for a project, the project when logging time, a teammate to invite. The race condition in task 2 appears in any search-as-you-type feature and is a classic real bug, where the user sees results for something they did not type. Knowing to check for it sets you apart.
 
-**Task 1: build it on a library (30 min).** Choose a maintained headless UI library that offers a combobox. Build `<Combobox options onSelect />` on top of it and style it yourself. Then verify it against the pattern you read: typing filters the list, Up and Down move a highlight, Enter selects, Escape closes, focus stays in the input, and a screen reader hears the highlighted option. In `notes.md`, list what the library handled that you would otherwise have written.
+**Read only these parts (10 min).** In the W3C [Combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/): "Keyboard Interaction". Then the combobox page in the docs of the library you choose.
 
-**Task 2: slow, unordered answers (20 min).** Use this given function as the data source. It answers after a random delay, so a later request can finish before an earlier one.
+**Core task 1: a combobox on a library (30 min).**
+
+- **What you are doing.** Using a maintained library for the hard behaviour, and doing the styling and checking yourself. This is how you will work in practice.
+- **Steps.**
+  1. Choose a headless UI library that offers a combobox. Headless means it provides behaviour and no styling.
+  2. Install it in the scratch project.
+  3. Build `<Combobox options onSelect />`, where `options` is an array of strings.
+  4. Style the input, the list and the highlighted option with your own CSS.
+  5. Check it against the list below.
+- **Done when** typing filters the list, Up and Down move a highlight, Enter selects, Escape closes, and keyboard focus stays in the input the whole time.
+- **Write down** in `notes.md` three things the library handled that you would otherwise have written.
+
+**Core task 2: answers that arrive in the wrong order (25 min).**
+
+- **What you are doing.** Connecting the combobox to a slow fake server, seeing a real bug, and fixing it.
+- **Given.** Copy this function. It answers after a random delay, so a later request can finish before an earlier one.
 
 ```ts
 const clients = ["Atlas", "Aurora", "Birch", "Borealis", "Cedar"];
@@ -354,7 +601,14 @@ export async function searchClients(query: string): Promise<string[]> {
 }
 ```
 
-It is correct when you type "a" and then quickly "au", and the list never ends up showing the results for "a". Try it twenty times.
+- **Steps.**
+  1. On every change of the input, call `searchClients` and show what it returns.
+  2. Reproduce the bug: type "a", then quickly "u". Repeat until the input says "au" but the list shows more than Aurora.
+  3. Fix it so that only the answer to the most recent request is ever shown.
+- **A question that leads you there.** When an answer arrives, how can your code know whether a newer request has been made since?
+- **Done when** you try twenty times and the list never shows results for "a" while the input says "au".
+
+**Extra, only if you have time.** Show a loading indicator while waiting, and use your `debounce` from week 1 so you do not call the server on every keystroke.
 
 **Check yourself.** What is a race condition, and where exactly was yours?
 
@@ -378,7 +632,7 @@ Work in the app repo from last Saturday.
 
 ### Sunday: design and review
 
-**Part 1: every state (60 min).** In Figma, design the list and the detail screen in these states: empty, loading, error, one item, many items, and one with a very long project name.
+**Part 1: every state (60 min).** In Figma, map the list and the detail screen as rough boxes and labels in these states: empty, loading, error, one item, many items, and one with a very long project name. Do not polish them. The detailed design happens in code next Saturday.
 
 **Part 2: teardown (30 min).** One product teardown about navigation or information architecture. Three things to apply, one to avoid.
 
@@ -513,7 +767,7 @@ Reload each page five times and record what you see.
 
 ### Sunday: design and review
 
-**Part 1: forms (60 min).** Design the "create project" and "edit project" forms. Write every validation message as real copy, for every field.
+**Part 1: forms (60 min).** Sketch the "create project" and "edit project" forms as rough wireframes: which fields, in what order, grouped how. Write every validation message as real copy, for every field.
 
 **Part 2: teardown (30 min).** One teardown about forms. Three things to apply, one to avoid.
 

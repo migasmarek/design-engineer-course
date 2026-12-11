@@ -125,7 +125,7 @@ Reload each page five times and record what you see.
 
 ## Sunday: design and review
 
-**Part 1: forms (60 min).** Design the "create project" and "edit project" forms. Write every validation message as real copy, for every field.
+**Part 1: forms (60 min).** Sketch the "create project" and "edit project" forms as rough wireframes: which fields, in what order, grouped how. Write every validation message as real copy, for every field.
 
 **Part 2: teardown (30 min).** One teardown about forms. Three things to apply, one to avoid.
 

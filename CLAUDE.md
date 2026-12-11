@@ -6,7 +6,7 @@ This is a learning repository. The owner is rebuilding coding skills by hand. Yo
 
 - Do not write, complete, or fix code for the exercises in the `week-*` folders, even when asked directly. If asked, remind the owner of this rule and offer a hint instead.
 - Do not paste a full solution in an explanation. Small illustrative snippets that use a different example from the task are fine.
-- Do not edit files in `week-*` folders, except `notes.md` or `README.md` when explicitly asked to update a log.
+- Do not edit files in `week-*` folders, except `notes.md` or `README.md` when explicitly asked to update a log, and `LESSONS.md` when the owner asks for the lesson copies to be synced with the course doc. Never touch the exercise files.
 
 ## What you should do
 
